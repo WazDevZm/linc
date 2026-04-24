@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   SafeAreaView,
@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
+import { supabase } from '../../lib/supabase';
 
 const MENU = [
   { id: '1', label: 'My Services', icon: 'work-outline', subtitle: 'Manage your listings' },
@@ -22,6 +23,22 @@ const MENU = [
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const [userEmail, setUserEmail] = useState('');
+  const [userName, setUserName] = useState('');
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        setUserEmail(data.user.email ?? '');
+        setUserName(data.user.user_metadata?.full_name ?? 'Student');
+      }
+    });
+  }, []);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    router.replace('/auth');
+  };
 
   return (
     <SafeAreaView style={styles.root}>
@@ -39,8 +56,8 @@ export default function ProfileScreen() {
             style={styles.avatar}
           />
           <View style={styles.profileInfo}>
-            <Text style={styles.profileName}>Student User</Text>
-            <Text style={styles.profileEmail}>student@cbu.edu</Text>
+            <Text style={styles.profileName}>{userName || 'Student'}</Text>
+            <Text style={styles.profileEmail}>{userEmail || 'student@cbu.edu'}</Text>
             <View style={styles.verifiedRow}>
               <MaterialIcons name="verified" size={14} color="#2A6DB5" />
               <Text style={styles.verifiedText}>CBU Verified</Text>
@@ -85,7 +102,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Sign out */}
-        <TouchableOpacity style={styles.signOutBtn} onPress={() => router.replace('/auth')}>
+        <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut}>
           <MaterialIcons name="logout" size={18} color="#D94040" />
           <Text style={styles.signOutText}>Sign Out</Text>
         </TouchableOpacity>
